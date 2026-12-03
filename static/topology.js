@@ -5,13 +5,13 @@
    port = port di core switch CRS326. Perangkat tanpa monitoring memakai status link port ini. */
 const TOPO_INV = {
   updated: "2026-11-25",
-  source: "export RouterOS RB3011UiAS dan CRS326-24G-2S+ (25 Nov 2026)",
+  source: "RouterOS export of RB3011UiAS and CRS326-24G-2S+ (25 Nov 2026)",
   trunk: {router: "ether5-VLAN", core: "ether24", vlans: "1,10,20,30,40,50,60,70"},
   router: {name: "MikroTik RB3011UiAS"},
   core: {name: "MikroTik CRS326-24G-2S+", ip: "10.10.1.2", ports: 26},
   isps: {   // baris dengan elemen ke-3 = true disembunyikan sampai "Tampilkan detail IP" aktif
-    hypernet: {name: "Hypernet", tag: "ISP 1 · Internet", rows: [["IP Publik", "180.178.96.18 – 180.178.96.22", 1], ["Subnet mask", "255.255.255.248", 1], ["Gateway", "180.178.96.17", 1], ["DNS", "114.129.22.33 · 114.129.23.33", 1], ["Router port", "ether1"]]},
-    indibiz: {name: "IndiBiz", tag: "ISP 2 · Internet", rows: [["IP Private", "192.168.2.2/24", 1], ["Gateway", "192.168.2.1", 1], ["Router port", "ether2"]]}
+    hypernet: {name: "Hypernet", tag: "ISP 1 · Internet", rows: [["Public IP", "180.178.96.18 – 180.178.96.22", 1], ["Subnet mask", "255.255.255.248", 1], ["Gateway", "180.178.96.17", 1], ["DNS", "114.129.22.33 · 114.129.23.33", 1], ["Router port", "ether1"]]},
+    indibiz: {name: "IndiBiz", tag: "ISP 2 · Internet", rows: [["Private IP", "192.168.2.2/24", 1], ["Gateway", "192.168.2.1", 1], ["Router port", "ether2"]]}
   },
   groups: [
     {id: "sw", title: "Switching", devices: [
@@ -91,7 +91,7 @@ function t2Build(root){
   const isp = (k, x, t) => {
     const i = I.isps[k];
     const rows = i.rows.map((r, n) => {
-      const to = 96 + n * 21.5, inner = `<span class="k">${esc(r[0])}</span><span class="v">${esc(r[1])}</span>`;
+      const to = 90 + n * 19, inner = `<span class="k">${esc(r[0])}</span><span class="v">${esc(r[1])}</span>`;
       return r[2] ? `<div class="t2-kv t2-sec" style="top:${to}px">${inner}</div>` : `<div class="t2-kv t2-fix" style="--to:${to}px">${inner}</div>`;
     }).join("");
     return `<div class="t2-g t2-isp t2-rise" data-u="isp-${k}" style="left:${x}px;--t:${t}s"><span class="t2-kd">${esc(i.tag)}</span><span class="t2-pill"><i class="t2-st"></i><span data-u="isp-${k}-t"></span></span><span class="t2-nm">${esc(i.name)}</span><span class="t2-spd" data-u="isp-${k}-dl"></span>${rows}<svg class="t2-gl" viewBox="-45 -36 90 80">${T2ICON.globe()}</svg></div>`;
@@ -131,16 +131,16 @@ function t2Build(root){
   const lines = `<svg class="t2-lines" id="t2lines" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="t2gLine" gradientUnits="userSpaceOnUse" x1="0" y1="28" x2="0" y2="${H - 12}"><stop offset="0" stop-color="#12A4D0"/><stop offset=".5" stop-color="#7B55D8"/><stop offset="1" stop-color="#E0309C"/></linearGradient></defs>${wires}<g>${pk}</g>${nodes}</svg>`;
 
   root.classList.add("topo2", "t2-pre");
-  root.innerHTML = `<div class="t2-ctrl"><div class="t2-leg"><span><i style="background:#3fe0a0"></i>normal</span><span><i style="background:#ffc94a"></i>perhatian</span><span><i style="background:#ff5470"></i>tidak merespons</span><span><i style="background:#8a82ad"></i>tidak dimonitor</span><span>aliran paket = ilustrasi, status = data live</span></div>
-    <div class="t2-btns"><button class="t2-btn" id="t2ip" type="button" aria-pressed="false">Tampilkan detail IP</button><button class="t2-btn" id="t2replay" type="button">↻ Putar ulang</button><button class="t2-btn" id="t2pause" type="button" aria-pressed="false">Jeda</button></div></div>
+  root.innerHTML = `<div class="t2-ctrl"><div class="t2-leg"><span><i style="background:#3fe0a0"></i>normal</span><span><i style="background:#ffc94a"></i>warning</span><span><i style="background:#ff5470"></i>not responding</span><span><i style="background:#8a82ad"></i>not monitored</span><span>packet flow = illustration, status = live data</span></div>
+    <div class="t2-btns"><button class="t2-btn" id="t2ip" type="button" aria-pressed="false">Show IP details</button><button class="t2-btn" id="t2replay" type="button">↻ Replay</button><button class="t2-btn" id="t2pause" type="button" aria-pressed="false">Pause</button></div></div>
     <div class="t2-view" id="t2view"><div class="t2-holder" id="t2holder"><div class="t2-stage" id="t2stage" style="width:${W}px;height:${H}px">${lines}${h}</div></div></div>
-    <p class="t2-note">Diverifikasi ${esc(I.updated)} · sumber: ${esc(I.source)}</p>`;
+    <p class="t2-note">Verified ${esc(I.updated)} · source: ${esc(I.source)}</p>`;
   Object.assign(T2, {root, built: true, lines: root.querySelector("#t2lines"), view: root.querySelector("#t2view"), holder: root.querySelector("#t2holder"), stage: root.querySelector("#t2stage"), W, H});
 
   const ipb = root.querySelector("#t2ip"), pb = root.querySelector("#t2pause");
-  ipb.addEventListener("click", () => { const on = root.classList.toggle("t2-ipshow"); ipb.setAttribute("aria-pressed", on); ipb.textContent = on ? "Sembunyikan detail IP" : "Tampilkan detail IP"; });
+  ipb.addEventListener("click", () => { const on = root.classList.toggle("t2-ipshow"); ipb.setAttribute("aria-pressed", on); ipb.textContent = on ? "Hide IP details" : "Show IP details"; });
   pb.addEventListener("click", () => {
-    const p = root.classList.toggle("t2-paused"); pb.setAttribute("aria-pressed", p); pb.textContent = p ? "Lanjut" : "Jeda";
+    const p = root.classList.toggle("t2-paused"); pb.setAttribute("aria-pressed", p); pb.textContent = p ? "Resume" : "Pause";
     try { p ? T2.lines.pauseAnimations() : T2.lines.unpauseAnimations(); } catch (e) {}
   });
   root.querySelector("#t2replay").addEventListener("click", () => {
@@ -246,11 +246,11 @@ function physPanel(p){
     ${groups.map(g => tr("Tier 4 · " + g.title) + g.devices.map(n => row(n.name + (n.sub ? " (" + n.sub + ")" : ""), n.kind, n.ip, n.port, n.vlan, n.s)).join("")).join("")}
     </tbody></table></div>
     <div class="lgd"><span><i style="background:${C.ok}"></i>OK</span><span><i style="background:${C.warn}"></i>Warning</span><span><i style="background:${C.crit}"></i>Down / not responding</span><span><i style="background:${C.na}"></i>Not monitored</span></div>
-    <ul><li>Satu sumber data: edit <code>TOPO_INV</code> di static/topology.js. Diagram, tabel ini, dan daftar mobile ikut berubah.</li>
-    <li>Perangkat baru: tambah satu objek di grup yang sesuai (kind, name, ip, port, vlan). Grup yang lebih dari 4 perangkat otomatis dibagi dua baris.</li>
-    <li>Kotak putus-putus = perangkat down. Status perangkat tanpa monitoring diambil dari link port di core switch.</li>
-    <li>Penamaan: nama AP = lokasi (Lantai 1, Office, Gym). Comment port di switch harus sama dengan nama ini.</li>
-    <li>Setelah mengubah config router/switch, perbarui tanggal verifikasi dan sumber di <code>TOPO_INV</code>.</li></ul>`;
+        <ul><li>Single source of truth: edit <code>TOPO_INV</code> in static/topology.js. The diagram, this table and the mobile list all update with it.</li>
+    <li>New device: add one object to the matching group (kind, name, ip, port, vlan). Groups with more than 4 devices are split into two rows automatically.</li>
+    <li>A dashed box means the device is down. Devices without monitoring take their status from the link state of their port on the core switch.</li>
+    <li>Naming: AP name = location (Lantai 1, Office, Gym). The port comment on the switch must match this name.</li>
+    <li>After changing the router or switch config, update the verification date and source in <code>TOPO_INV</code>.</li></ul>`;
   setHtml($("#physDoc"), "physdoc", docHtml, docHtml);
 
   /* --- daftar mobile --- */
