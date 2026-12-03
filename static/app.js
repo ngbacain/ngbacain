@@ -347,12 +347,14 @@ function wifiPanel(w){
     ${d.top.length ? `<ul class="list">${d.top.map(c => `<li><span><b>${esc(c.name)}</b><div class="sub">${esc(c.ip || "")} ${c.ssid ? "· " + esc(c.ssid) : ""} ${c.ap ? "· " + esc(c.ap) : ""}</div></span><span class="sub">${bytes(c.bytes)}</span></li>`).join("")}</ul>` : ""}
     ${w.error ? `<p class="errnote">Last update failed: ${esc(w.error)}</p>` : ""}`);
 }
-let kBuilt = false;
 function kpis(d, w){
-  if (!kBuilt){
-    $("#kpis").innerHTML = [["wf", "WiFi clients"], ["ap", "AP online"], ["hy", "Hypernet ↓"], ["in", "IndiBiz ↓"], ["cp", "CPU"]]
-      .map(([k, t]) => `<div class="kpi"><small>${t}</small><b id="k-${k}">–</b></div>`).join("");
-    kBuilt = true;
+  const wd = w && w.data, it = (l, v) => `<span class="ovs-i"><small>${l}</small><b>${v}</b></span>`;
+  const tdl = KEYS.reduce((s, k) => s + (d.isp[k].dl || 0), 0), tul = KEYS.reduce((s, k) => s + (d.isp[k].ul || 0), 0);
+  const parts = [it("Total ↓", rate(tdl)), it("Total ↑", rate(tul))];
+  if (wd) parts.push(it("WiFi clients", nf0.format(wd.clients_wifi)), it("AP online", `${wd.aps.filter(a => a.online).length}/${wd.aps.length}`));
+  const html = parts.join("");
+  setHtml($("#kpis"), "kpis", html, html);
+}
   }
   const wd = w && w.data;
   if (wd){ tween($("#k-wf"), wd.clients_wifi, x => nf0.format(x)); $("#k-ap").textContent = `${wd.aps.filter(a => a.online).length}/${wd.aps.length}`; }
