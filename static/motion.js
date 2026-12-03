@@ -7,7 +7,8 @@ if (!window.gsap || !window.ScrollTrigger || !window.Lenis) {
 
   const $ = s => document.querySelector(s);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const OFFSET = 92;                                   // tinggi menu melayang
+  const MOBILE = matchMedia("(max-width: 900px)").matches;
+  const OFFSET = MOBILE ? 12 : 92;                      // di HP menu ada di bawah, bukan melayang di atas                                   // tinggi menu melayang
 
   /* ---------- daftar menu: m = teks awal <h2> pada section ---------- */
   const NAV = [
@@ -96,8 +97,7 @@ if (!window.gsap || !window.ScrollTrigger || !window.Lenis) {
       {delay: stagger(0.04, {startDelay: 0.15}), duration: 0.5, ease: [0.22, 1, 0.36, 1]});
   }
   if (!reduce) {
-    gsap.from(".fnav", {y: -70, opacity: 0, duration: 0.8, ease: "power3.out", delay: 0.2});
-    gsap.from(".kpi", {y: 20, opacity: 0, duration: 0.6, stagger: 0.08, ease: "power3.out", delay: 0.35});
+    gsap.from(".fnav", {y: MOBILE ? 70 : -70, opacity: 0, duration: 0.8, ease: "power3.out", delay: 0.2});
         const hide = s => gsap.set(s, {opacity: 0, y: 48});
     const show = s => {
       gsap.fromTo(s, {opacity: 0, y: 48},
