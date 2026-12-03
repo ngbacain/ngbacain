@@ -600,10 +600,6 @@ function topoMobile(d, p){
   const html = card("hypernet") + card("indibiz") + rt;
   setHtml($("#topoM"), "topom", html, html);
 }
-  };
-  const html = card("hypernet") + card("indibiz") + `<div class="mcard"><b>${esc(d.system.identity)}</b> · ${esc(d.system.board || "")} · CPU ${nf0.format(d.system.cpu)}%</div>`;
-  setHtml($("#topoM"), "topom", html, html);
-}
 $("#topoM").addEventListener("click", e => {
   const v = e.target.closest(".mc-vr[data-v]"); if (v) return openVlan(v.dataset.v);
   const m = e.target.closest(".mc-more[data-m]");
