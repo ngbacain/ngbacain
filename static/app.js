@@ -124,7 +124,7 @@ function topoEvents(p){
   setHtml($("#topoEv"), "tev", html, html);
 }
 /* detail VLAN: klik pill di peta */
-let vpopKey = null, apKey = null, lastD = null, lastP = null;
+let vpopKey = null, apKey = null, ssidKey = null, lastD = null, lastP = null;
 function renderVpop(){
   const el = $("#vpop"), d = lastD;
   const v = d && d.vlans.find(z => z.key === vpopKey);
@@ -150,8 +150,8 @@ function renderVpop(){
     <div class="vp-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div></div>`;
   el.hidden = false;
 }
-function openVlan(key){ apKey = null; vpopKey = key; renderVpop(); const x = $("#vpop .vp-x"); if (x) x.focus(); }
-function closeVlan(){ vpopKey = null; apKey = null; $("#vpop").hidden = true; }
+function openVlan(key){ apKey = null; ssidKey = null; vpopKey = key; renderVpop(); const x = $("#vpop .vp-x"); if (x) x.focus(); }
+function closeVlan(){ vpopKey = null; apKey = null; ssidKey = null; $("#vpop").hidden = true; }
 function renderAp(){
   const el = $("#vpop"), w = lastP && lastP.wifi, a = w && w.data && w.data.aps.find(z => z.name === apKey);
   if (!a){ el.hidden = true; return; }
@@ -167,7 +167,28 @@ function renderAp(){
       <span class="sub">${bytes(c.bytes)}</span></li>`).join("")}</ul>` : '<p class="empty">No devices connected.</p>'}</div>`;
   el.hidden = false;
 }
-function openAp(n){ vpopKey = null; apKey = n; renderAp(); const x = $("#vpop .vp-x"); if (x) x.focus(); }
+function openAp(n){ vpopKey = null; ssidKey = null; apKey = n; renderAp(); const x = $("#vpop .vp-x"); if (x) x.focus(); }
+function renderSsid(){
+  const el = $("#vpop"), w = lastP && lastP.wifi, d = w && w.data;
+  if (!d || !ssidKey){ el.hidden = true; return; }
+  const rows = [];
+  d.aps.forEach(a => (a.list || []).forEach(c => { if (c.ssid === ssidKey) rows.push({...c, ap: a.name}); }));
+  rows.sort((a, b) => b.bytes - a.bytes);
+  const perAp = {}; rows.forEach(c => { perAp[c.ap] = (perAp[c.ap] || 0) + 1; });
+  const sig = c => c.sig != null ? ` · ${c.sig}%` : c.rssi != null ? ` · ${c.rssi} dBm` : "";
+  el.innerHTML = `<div class="vp-card wide" role="dialog" aria-label="${esc(ssidKey)} clients">
+    <button class="vp-x" type="button" aria-label="Close">×</button>
+    <h3>${esc(ssidKey)} <small>SSID</small></h3>
+    <div class="vp-h"><b>${rows.length} connected devices</b><span>${Object.keys(perAp).length} AP</span></div>
+    ${rows.length ? `<div class="chips" style="margin:0 0 6px">${Object.entries(perAp).sort((a, b) => b[1] - a[1]).map(([n, k]) => `<span class="chip">${esc(n)} · ${k}</span>`).join("")}</div>
+    <ul class="apcl">${rows.map(c => `<li><span><b>${esc(c.name)}</b>
+      <div class="sub muted">${esc(c.ip || "")} · ${esc(c.mac || "")}</div>
+      <div class="sub muted">AP: <b>${esc(c.ap)}</b>${c.band ? " · " + esc(c.band) : ""}${sig(c)}</div></span>
+      <span class="sub">${bytes(c.bytes)}</span></li>`).join("")}</ul>` : '<p class="empty">No devices connected to this SSID.</p>'}</div>`;
+  el.hidden = false;
+}
+function openSsid(n){ vpopKey = null; apKey = null; ssidKey = n; renderSsid(); const x = $("#vpop .vp-x"); if (x) x.focus(); }
+$("#wifi").addEventListener("click", e => { const c = e.target.closest(".chip[data-ssid]"); if (c) openSsid(c.dataset.ssid); });
 $("#wifi").addEventListener("click", e => { const c = e.target.closest(".ap[data-ap]"); if (c) openAp(c.dataset.ap); });
 $("#wifi").addEventListener("keydown", e => {
   if (e.key !== "Enter" && e.key !== " ") return;
@@ -343,7 +364,7 @@ function wifiPanel(w){
       <div class="apc"><span class="big">${a.clients}</span> clients</div>
       <span class="bar"><i style="width:${a.clients / total * 100}%;background:linear-gradient(90deg,var(--yellow),var(--pink))"></i></span>
       <div class="sub muted">${esc(a.model || "")} ${a.ip ? "· " + esc(a.ip) : ""}</div></div>`).join("")}</div>
-    ${d.ssids.length ? `<div class="chips">${d.ssids.map(s => `<span class="chip">${esc(s.name)} · ${s.count}</span>`).join("")}</div>` : ""}
+    ${d.ssids.length ? `<div class="chips">${d.ssids.map(s => `<button type="button" class="chip" data-ssid="${esc(s.name)}" title="Show devices on ${esc(s.name)}">${esc(s.name)} · ${s.count}</button>`).join("")}</div>` : ""}
     ${d.top.length ? `<ul class="list">${d.top.map(c => `<li><span><b>${esc(c.name)}</b><div class="sub">${esc(c.ip || "")} ${c.ssid ? "· " + esc(c.ssid) : ""} ${c.ap ? "· " + esc(c.ap) : ""}</div></span><span class="sub">${bytes(c.bytes)}</span></li>`).join("")}</ul>` : ""}
     ${w.error ? `<p class="errnote">Last update failed: ${esc(w.error)}</p>` : ""}`);
 }
@@ -637,7 +658,7 @@ function render(p){
   run("banner", () => topoBanner(d, p, stale, age));
   run("checks", () => topoChecks(d, p));
   run("events", () => topoEvents(p));
-  run("vlan detail", () => { if (apKey) renderAp(); else if (vpopKey) renderVpop(); });
+  run("vlan detail", () => { if (ssidKey) renderSsid(); else if (apKey) renderAp(); else if (vpopKey) renderVpop(); });
 
   const h = p.history;
   if (h.length > 1) $("#chartSpan").textContent = nf0.format((h[h.length - 1][0] - h[0][0]) / 60) + " min window";
