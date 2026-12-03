@@ -355,11 +355,11 @@ function kpis(d, w){
   const html = parts.join("");
   setHtml($("#kpis"), "kpis", html, html);
 }
+  }
   const wd = w && w.data;
   if (wd){ tween($("#k-wf"), wd.clients_wifi, x => nf0.format(x)); $("#k-ap").textContent = `${wd.aps.filter(a => a.online).length}/${wd.aps.length}`; }
   tween($("#k-hy"), d.isp.hypernet.dl, rate); tween($("#k-in"), d.isp.indibiz.dl, rate);
   tween($("#k-cp"), d.system.cpu, v => nf0.format(v) + "%");
-}
 
 /* ---------- device icons ---------- */
 const ICON = {
