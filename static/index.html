@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4C2A78">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orins Infra">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="apple-touch-icon" href="/static/favicon.png">
 <title>Orins Corp Infrastructure</title>
 <link rel="icon" type="image/png" href="/static/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -78,8 +85,8 @@
 
   <section class="tvkeep">
     <h2>Usage per VLAN <small>current rate, from queue tree</small></h2>
-    <div class="tablewrap">
-      <table>
+        <div class="tablewrap">
+      <table class="vt">
         <thead><tr><th>VLAN</th><th class="r">Clients</th><th>Path</th><th>Download</th><th>Upload</th></tr></thead>
         <tbody id="vlanBody"></tbody>
       </table>
