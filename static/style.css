@@ -735,3 +735,4 @@ button,a,.ap,.port,.chip{-webkit-tap-highlight-color:transparent;touch-action:ma
   .aps{grid-template-columns:1fr}
   .ports{grid-template-columns:repeat(6,1fr)}
 }
+.ov-isp.hv .ov-hv{opacity:1}
