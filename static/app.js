@@ -546,13 +546,65 @@ function hpePanel(s){
     <div class="grid2"><div><b>Needs attention</b>${attn.length ? `<ul class="list">${attn.map(p => `<li><span><b>${esc(p.name)}</b></span><span class="sub">${slow(p) ? `<span class="warn-t">${p.speed}M</span> · ` : ""}${p.new_errors ? `<span class="crit-t">${p.new_errors} new errors</span>` : ""}</span></li>`).join("")}</ul>` : '<p class="empty">All ports normal.</p>'}</div>
     <div><b>Top traffic</b><ul class="list">${top.map(p => `<li><span><b>${esc(p.name)}</b></span><span class="sub">↓ ${rate(p.rx)} · ↑ ${rate(p.tx)}</span></li>`).join("")}</ul></div></div>`);
 }
-function topoMobile(d){
+/* ---------- Overview mobile: satu kartu per ISP, ketuk untuk detail ---------- */
+const MOPEN = {};
+function topoMobile(d, p){
+  p = p || lastP || {};
+  const tops = (p.talkers && p.talkers.data && p.talkers.data.top) || [];
   const card = k => {
-    const x = d.isp[k], st = STATE[x.state] || STATE.gangguan, pct = Math.min(100, (x.dl || 0) / (x.cap || 100e6) * 100);
-    const names = d.vlans.filter(v => v.eff === k).map(v => v.label + (v.pref !== v.eff ? "*" : ""));
-    return `<div class="mcard"><div class="mhead"><span class="mdot" style="background:${COLOR[k]}"></span><b>${x.name}</b><span class="mst" style="color:${st.c}">${st.t}</span></div>
-      <div class="mrate">↓ ${rate(x.dl)} &nbsp; ↑ ${rate(x.ul)}</div><span class="mbar"><i style="width:${pct}%;background:${COLOR[k]}"></i></span>
-      <div class="mchips">${names.map(n => `<span>${esc(n)}</span>`).join("") || "<em>no VLANs</em>"}</div></div>`;
+    const x = d.isp[k], st = STATE[x.state] || STATE.gangguan, on = x.state === "aktif", c = COLOR[k];
+    const cap = x.cap || 100e6, pct = Math.min(100, (x.dl || 0) / cap * 100);
+    const lvl = !on ? "off" : pct >= 85 ? "crit" : pct >= 70 ? "warn" : "";
+    const vs = d.vlans.filter(v => v.eff === k).sort((a, b) => (b.dl.hyp + b.dl.ind) - (a.dl.hyp + a.dl.ind));
+    const vmax = Math.max(1, ...vs.map(v => v.dl.hyp + v.dl.ind));
+    const clients = vs.reduce((t, v) => t + (v.clients || 0), 0);
+    const [dn, du] = ovSplit(x.dl);
+    const vals = (p.history || []).map(r => r[k === "hypernet" ? 1 : 3] || 0);
+    let spark = "", pk = 0, av = 0;
+    if (vals.length > 2){
+      const mx = Math.max(2e6, ...vals); pk = Math.max(...vals); av = vals.reduce((s, v) => s + v, 0) / vals.length;
+      const line = vals.map((v, n) => (n ? "L" : "M") + (n / (vals.length - 1) * 300).toFixed(1) + " " + (38 - v / mx * 34).toFixed(1)).join("");
+      spark = `<svg class="mc-spk" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path d="${line}L300 40L0 40Z" fill="${c}" opacity=".18"/><path d="${line}" fill="none" stroke="${c}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+    }
+    const q = p.quality && p.quality.data && p.quality.data[k];
+    const qc = !q ? "#A596BC" : q.latency == null || q.loss >= 5 || q.latency >= 150 || q.jitter >= 40 ? "#FF7B7B" : q.loss >= 1 || q.latency >= 80 || q.jitter >= 20 ? "#FF9F43" : "#4ADE9F";
+    const qt = !q ? "measuring…" : q.latency == null ? "no reply to probes" : `${nf0.format(q.latency)} ms · ${nf1.format(q.loss || 0)}% loss · jitter ${nf0.format(q.jitter || 0)} ms`;
+    const labels = new Set(vs.map(v => v.label)), mine = tops.filter(t => labels.has(t.vlan)).slice(0, 3);
+    const open = !!MOPEN[k];
+    return `<div class="mc ${lvl}" style="--c:${c}">
+      <div class="mc-h"><i class="mc-d"></i><b>${esc(x.name)}</b><span class="mc-st" style="--s:${st.c}">${st.t}</span></div>
+      <div class="mc-big"><i>↓</i><span>${dn}</span><small>${du}</small></div>
+      <div class="mc-sub"><span>↑ ${rate(x.ul)}</span><span>${on ? nf0.format(pct) : 0}% of ${rate(cap)}</span></div>
+      <span class="mc-bar"><i style="width:${on ? Math.max(pct, 1.5) : 0}%"></i></span>
+      ${spark}
+      <div class="mc-q"><i style="background:${qc}"></i>${qt}</div>
+      <div class="mc-vh">Via ${esc(x.name)} · ${vs.length ? nf0.format(clients) + " clients" : "no VLANs"}</div>
+      <ul class="mc-vl">${vs.map(v => { const r = v.dl.hyp + v.dl.ind; return `<li><button type="button" class="mc-vr" data-v="${esc(v.key)}"><span><b>${esc(v.label)}${v.pref !== v.eff ? "*" : ""}</b> <span class="mc-cn">${nf0.format(v.clients || 0)}</span></span><em>↓ ${rate(r)}</em><span class="mc-vb"><i style="width:${Math.max(2, r / vmax * 100)}%"></i></span></button></li>`; }).join("") || '<li class="mc-none">No VLANs use this path</li>'}</ul>
+      ${vs.some(v => v.pref !== v.eff) ? '<div class="mc-note">* rerouted from its preferred ISP</div>' : ""}
+      <button type="button" class="mc-more" data-m="${k}" aria-expanded="${open}">${open ? "Hide details ▴" : "Details ▾"}</button>
+      <div class="mc-dt"${open ? "" : " hidden"}>
+        <div><span>Peak today</span><b>${x.peak_dl ? rate(x.peak_dl) + (x.peak_t ? " · " + hhmm(x.peak_t) : "") : "–"}</b></div>
+        <div><span>Peak 15 min</span><b>${pk ? rate(pk) : "–"}</b></div>
+        <div><span>Average 15 min</span><b>${av ? rate(av) : "–"}</b></div>
+        <div><span>Probes</span><b>${x.probe_up}/${x.probe_up + x.probe_down + (x.probe_unknown || 0)}</b></div>
+        ${mine.length ? `<div class="mc-uh">Top users</div>` + mine.map(t => `<div><span class="mc-un">${esc(t.name || t.ip)}</span><b>${rate(t.dl + t.ul)}</b></div>`).join("") : '<div class="mc-uh">Top users</div><div><span>No active traffic</span></div>'}
+      </div></div>`;
+  };
+  const s = d.system, cpu = s.cpu || 0, mt = s.mem_total, mp = mt ? Math.max(0, Math.min(100, (mt - (s.mem_free || 0)) / mt * 100)) : 0;
+  const bc = (v, w, cr) => v >= cr ? "#FF7B7B" : v >= w ? "#FF9F43" : "#CDB9EB";
+  const rt = `<div class="mc" style="--c:#ff5fc8">
+    <div class="mc-h"><i class="mc-d"></i><b>${esc(s.identity)}</b><span class="mc-sm">${esc(s.board || "")}</span></div>
+    <div class="mc-kv"><div><span>CPU</span><b>${nf0.format(cpu)}%</b></div><span class="mc-bar"><i style="width:${Math.max(1.5, Math.min(100, cpu))}%;background:${bc(cpu, 60, 80)}"></i></span>
+    <div><span>RAM</span><b>${mt ? bytes(mt - (s.mem_free || 0)) + " / " + bytes(mt) : "–"}</b></div><span class="mc-bar"><i style="width:${Math.max(1.5, mp)}%;background:${bc(mp, 75, 90)}"></i></span>
+    <div><span>Uptime</span><b>${esc(s.uptime || "–")}</b></div></div></div>`;
+  const html = card("hypernet") + card("indibiz") + rt;
+  setHtml($("#topoM"), "topom", html, html);
+}
+$("#topoM").addEventListener("click", e => {
+  const v = e.target.closest(".mc-vr[data-v]"); if (v) return openVlan(v.dataset.v);
+  const m = e.target.closest(".mc-more[data-m]");
+  if (m){ MOPEN[m.dataset.m] = !MOPEN[m.dataset.m]; if (lastD) topoMobile(lastD, lastP); }
+});
   };
   const html = card("hypernet") + card("indibiz") + `<div class="mcard"><b>${esc(d.system.identity)}</b> · ${esc(d.system.board || "")} · CPU ${nf0.format(d.system.cpu)}%</div>`;
   setHtml($("#topoM"), "topom", html, html);
@@ -665,7 +717,7 @@ function render(p){
   updChart($("#chHyp"), h, 1, 2, d.isp.hypernet.state);
   updChart($("#chInd"), h, 3, 4, d.isp.indibiz.state);
 
-  [["vlan", () => updVlan(d)], ["router", () => updSys(d)], ["vpn", () => vpnPanel(d)], ["security", () => secPanel(d)], ["log", () => logPanel(d)], ["nas", () => nasPanel(p.nas, p.dsm)], ["hpe", () => hpePanel(p.hpe)], ["quality", () => qualityPanel(p.quality)], ["talkers", () => talkersPanel(p.talkers)], ["topoM", () => topoMobile(d)], ["wifi", () => wifiPanel(p.wifi)], ["summary", () => kpis(d, p.wifi)], ["topology", () => physPanel(p)], ["switch", () => swPanel(p.switch)]].forEach(([n, f]) => run(n, f));
+  [["vlan", () => updVlan(d)], ["router", () => updSys(d)], ["vpn", () => vpnPanel(d)], ["security", () => secPanel(d)], ["log", () => logPanel(d)], ["nas", () => nasPanel(p.nas, p.dsm)], ["hpe", () => hpePanel(p.hpe)], ["quality", () => qualityPanel(p.quality)], ["talkers", () => talkersPanel(p.talkers)], ["topoM", () => topoMobile(d, p)], ["wifi", () => wifiPanel(p.wifi)], ["summary", () => kpis(d, p.wifi)], ["topology", () => physPanel(p)], ["switch", () => swPanel(p.switch)]].forEach(([n, f]) => run(n, f));
   setHtml($("#jsErr"), "jserr", fails.join("|"), fails.length ? "Panels that failed to render: " + esc(fails.join(" · ")) : "");
 
   const errs = Object.entries(d.errors || {});
