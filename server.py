@@ -388,6 +388,8 @@ class Collector:
         self.events = collections.deque(maxlen=50)
         self.prev_state = {}
         self.fo_since, self.fo_bad = {}, 0
+        self.fo_since, self.fo_bad = {}, 0
+        self.peak = {}
 
     # ------------------------------------------------------------------
     def run(self):
