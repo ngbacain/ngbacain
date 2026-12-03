@@ -388,7 +388,6 @@ class Collector:
         self.events = collections.deque(maxlen=50)
         self.prev_state = {}
         self.fo_since, self.fo_bad = {}, 0
-        self.fo_since, self.fo_bad = {}, 0
         self.peak = {}
 
     # ------------------------------------------------------------------
@@ -505,6 +504,15 @@ class Collector:
         isps = {"hypernet": isp("HYP", "hypernet", "Hypernet"),
                 "indibiz": isp("IND", "indibiz", "IndiBiz")}
 
+        day = time.strftime("%Y-%m-%d", time.localtime(now))
+        for k, x in isps.items():
+            pk = self.peak.get(k)
+            if not pk or pk["day"] != day:
+                pk = self.peak[k] = {"day": day, "dl": 0.0, "t": now}
+            if (x["dl"] or 0) > pk["dl"]:
+                pk["dl"], pk["t"] = x["dl"], now
+            x["peak_dl"], x["peak_t"] = pk["dl"], pk["t"]
+        
         gateways = [
             {"name": x.get("comment", ""), "status": x.get("status")}
             for x in netwatch if str(x.get("comment", "")).startswith("DIAG-")
