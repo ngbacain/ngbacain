@@ -614,3 +614,6 @@ body.calm #topo .hpk{display:none!important}
 .hero{margin-left:clamp(12px,2.2vw,48px);margin-right:clamp(12px,2.2vw,48px)}
 .hero .wrap{padding:0 25px}                 /* isi hero sejajar dengan isi section (padding 24px + border 1px) */
 @media (max-width:700px){.hero{margin-left:12px;margin-right:12px}.hero .wrap{padding:0 14px}}
+button.chip{font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s,transform .15s}
+button.chip:hover{background:rgba(255,255,255,.85);transform:translateY(-1px)}
+button.chip:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
