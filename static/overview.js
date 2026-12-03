@@ -46,7 +46,10 @@ function buildTopo(){
     </div>
     <div class="ov-col ov-r" id="ov-colR">${cl("hypernet")}${cl("indibiz")}</div>
     <svg class="ov-lines" id="ovnodes" style="z-index:4" aria-hidden="true"></svg>${lbl}</div></div></div>`;
-  root.addEventListener("click", e => { const b = e.target.closest(".ov-vp[data-v]"); if (b) openVlan(b.dataset.v); });
+  root.addEventListener("click", e => {
+  const b = e.target.closest(".ov-vp[data-v]"); if (b) return openVlan(b.dataset.v);
+  const c = e.target.closest(".ov-isp"); if (c) c.classList.toggle("hv");
+});
   if ("ResizeObserver" in window) new ResizeObserver(ovFit).observe($("#ovview"));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(ovLayout);
 }
